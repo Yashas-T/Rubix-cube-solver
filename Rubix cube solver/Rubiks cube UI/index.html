@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Rubik's Cube - Offline</title>
+    <style>
+        /* General Styling */
+        body {
+            font-family: sans-serif;
+            overflow: hidden;
+            background-color: #111827;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        /* Layout */
+        .main-container {
+            width: 100%;
+            max-width: 80rem;
+            margin: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+        .cube-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .controls-panel {
+            flex-shrink: 0;
+            background-color: #1f2937;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        @media (min-width: 1024px) {
+            .main-container {
+                flex-direction: row;
+            }
+            .controls-panel {
+                width: 33.333333%;
+            }
+        }
+
+        /* Components */
+        h1 {
+            font-size: 1.875rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #22d3ee;
+        }
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #4b5563;
+            padding-bottom: 0.5rem;
+        }
+        h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 60vh;
+            touch-action: none;
+            border-radius: 0.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            background-color: #1f2937;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        
+        .btn {
+            width: 100%;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s ease-in-out;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-yellow { background-color: #f59e0b; color: #111827; }
+        .btn-yellow:hover { background-color: #d97706; }
+        .btn-green { background-color: #22c55e; color: white; }
+        .btn-green:hover { background-color: #16a34a; }
+
+        .btn-move {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            transition: all 0.2s ease-in-out;
+            border: none;
+            color: white;
+        }
+        .btn-move:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        .btn-move-red { background-color: #ef4444; }
+        .btn-move-red:hover { background-color: #dc2626; }
+        .btn-move-blue { background-color: #3b82f6; }
+        .btn-move-blue:hover { background-color: #2563eb; }
+        .btn-move-green { background-color: #22c55e; }
+        .btn-move-green:hover { background-color: #16a34a; }
+        .btn-move-orange { background-color: #f97316; }
+        .btn-move-orange:hover { background-color: #ea580c; }
+        .btn-move-white { background-color: #ffffff; color: black; }
+        .btn-move-white:hover { background-color: #e5e7eb; }
+        .btn-move-yellow { background-color: #eab308; color: black; }
+        .btn-move-yellow:hover { background-color: #ca8a04; }
+
+        #solution-container {
+            height: 15vh;
+            overflow-y: auto;
+            margin-top: 1.5rem;
+            background-color: #111827;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+        }
+        #solution-text {
+            font-family: monospace;
+            white-space: pre-wrap;
+            color: #d1d5db;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <div class="cube-panel">
+            <h1>3D Rubik's Cube</h1>
+            <div id="canvas-container"></div>
+        </div>
+
+        <div class="controls-panel">
+            <h2>Controls</h2>
+            <div class="button-grid">
+                <button id="scramble" class="btn btn-yellow">Random Scramble</button>
+                <button id="solve" class="btn btn-green">Reset Cube</button>
+            </div>
+            
+            <h3>Manual Moves</h3>
+            <div class="controls-grid">
+                <button class="btn-move btn-move-red" data-move="U">U</button>
+                <button class="btn-move btn-move-red" data-move="U'">U'</button>
+                <button class="btn-move btn-move-blue" data-move="D">D</button>
+                <button class="btn-move btn-move-blue" data-move="D'">D'</button>
+                <button class="btn-move btn-move-green" data-move="F">F</button>
+                <button class="btn-move btn-move-green" data-move="F'">F'</button>
+                <button class="btn-move btn-move-orange" data-move="B">B</button>
+                <button class="btn-move btn-move-orange" data-move="B'">B'</button>
+                <button class="btn-move btn-move-white" data-move="R">R</button>
+                <button class="btn-move btn-move-white" data-move="R'">R'</button>
+                <button class="btn-move btn-move-yellow" data-move="L">L</button>
+                <button class="btn-move btn-move-yellow" data-move="L'">L'</button>
+            </div>
+
+            <div id="solution-container">
+                <h3>Status & Solution:</h3>
+                <p id="solution-text">Ready.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="./three.min.js"></script>
+    <script>
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+        scene.background = null;
+
+        camera.position.set(4, 4, 4);
+        camera.lookAt(0, 0, 0);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        directionalLight.position.set(5, 10, 7.5);
+        scene.add(directionalLight);
+
+        const CUBE_SIZE = 3;
+        const PIECE_SIZE = 1;
+        const GAP = 0.1;
+        const TOTAL_PIECE_SIZE = PIECE_SIZE + GAP;
+        const CUBE_OFFSET = (CUBE_SIZE - 1) / 2 * TOTAL_PIECE_SIZE;
+
+        const colors = { 'R': 0xff5656, 'O': 0xffa500, 'B': 0x5656ff, 'G': 0x56ff56, 'W': 0xffffff, 'Y': 0xffff56, 'X': 0x1a202c };
+
+        let cubeGroup = new THREE.Group();
+        scene.add(cubeGroup);
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        const onPointerDown = (event) => { isDragging = true; previousMousePosition = { x: event.clientX, y: event.clientY }; };
+        const onPointerUp = () => { isDragging = false; };
+        const onPointerMove = (event) => {
+            if (!isDragging) return;
+            const deltaMove = { x: event.clientX - previousMousePosition.x, y: event.clientY - previousMousePosition.y };
+            const rotateY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), deltaMove.x * 0.01);
+            const rotateX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), deltaMove.y * 0.01);
+            cubeGroup.quaternion.multiplyQuaternions(rotateY, cubeGroup.quaternion);
+            cubeGroup.quaternion.multiplyQuaternions(rotateX, cubeGroup.quaternion);
+            previousMousePosition = { x: event.clientX, y: event.clientY };
+        };
+        container.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointermove', onPointerMove);
+
+        function createCube() {
+            while(cubeGroup.children.length) { cubeGroup.remove(cubeGroup.children[0]); }
+            for (let x = 0; x < CUBE_SIZE; x++) {
+                for (let y = 0; y < CUBE_SIZE; y++) {
+                    for (let z = 0; z < CUBE_SIZE; z++) {
+                        if (x > 0 && x < CUBE_SIZE - 1 && y > 0 && y < CUBE_SIZE - 1 && z > 0 && z < CUBE_SIZE - 1) continue;
+                        const pieceGeometry = new THREE.BoxGeometry(PIECE_SIZE, PIECE_SIZE, PIECE_SIZE);
+                        const materials = [
+                            new THREE.MeshLambertMaterial({ color: (x === CUBE_SIZE - 1) ? colors.R : colors.X }),
+                            new THREE.MeshLambertMaterial({ color: (x === 0) ? colors.O : colors.X }),
+                            new THREE.MeshLambertMaterial({ color: (y === CUBE_SIZE - 1) ? colors.W : colors.X }),
+                            new THREE.MeshLambertMaterial({ color: (y === 0) ? colors.Y : colors.X }),
+                            new THREE.MeshLambertMaterial({ color: (z === CUBE_SIZE - 1) ? colors.B : colors.X }),
+                            new THREE.MeshLambertMaterial({ color: (z === 0) ? colors.G : colors.X }),
+                        ];
+                        const piece = new THREE.Mesh(pieceGeometry, materials);
+                        piece.position.set((x * TOTAL_PIECE_SIZE) - CUBE_OFFSET, (y * TOTAL_PIECE_SIZE) - CUBE_OFFSET, (z * TOTAL_PIECE_SIZE) - CUBE_OFFSET);
+                        cubeGroup.add(piece);
+                    }
+                }
+            }
+        }
+
+        let isAnimating = false;
+        const animationQueue = [];
+        let pivot = new THREE.Object3D();
+        scene.add(pivot);
+
+        function performMove(move) {
+            if (isAnimating) {
+                animationQueue.push(move);
+                return;
+            }
+            isAnimating = true;
+            const { axis, layer, direction } = parseMove(move);
+            const piecesToMove = getLayer(axis, layer);
+            pivot.rotation.set(0, 0, 0);
+            pivot.updateMatrixWorld();
+            piecesToMove.forEach(p => pivot.attach(p));
+            const targetAngle = direction * Math.PI / 2;
+            const animateRotation = () => {
+                const step = targetAngle * 0.1;
+                if (Math.abs(pivot.rotation[axis]) < Math.abs(targetAngle)) {
+                    pivot.rotation[axis] += step;
+                    requestAnimationFrame(animateRotation);
+                } else {
+                    pivot.rotation[axis] = targetAngle;
+                    finishMove();
+                }
+            };
+            animateRotation();
+        }
+
+        function finishMove() {
+            pivot.updateMatrixWorld();
+            while(pivot.children.length > 0) {
+                 const piece = pivot.children[0];
+                 cubeGroup.attach(piece);
+            }
+            isAnimating = false;
+            if (animationQueue.length > 0) {
+                performMove(animationQueue.shift());
+            }
+        }
+        
+        function parseMove(move) {
+            const direction = move.includes("'") ? -1 : 1;
+            const face = move.charAt(0).toUpperCase();
+            switch (face) {
+                case 'U': return { axis: 'y', layer: CUBE_SIZE - 1, direction: direction };
+                case 'D': return { axis: 'y', layer: 0, direction: -direction };
+                case 'R': return { axis: 'x', layer: CUBE_SIZE - 1, direction: direction };
+                case 'L': return { axis: 'x', layer: 0, direction: -direction };
+                case 'F': return { axis: 'z', layer: CUBE_SIZE - 1, direction: direction };
+                case 'B': return { axis: 'z', layer: 0, direction: -direction };
+            }
+        }
+
+        function getLayer(axis, layerIndex) {
+            const pieces = [];
+            const tolerance = 0.1;
+            const targetPos = (layerIndex * TOTAL_PIECE_SIZE) - CUBE_OFFSET;
+            cubeGroup.children.forEach(piece => {
+                let val;
+                if (axis === 'x') val = piece.position.x;
+                if (axis === 'y') val = piece.position.y;
+                if (axis === 'z') val = piece.position.z;
+                if (Math.abs(val - targetPos) < tolerance) pieces.push(piece);
+            });
+            return pieces;
+        }
+
+        function executeSequence(sequence, callback) {
+            if (animationQueue.length > 0) animationQueue.length = 0;
+            sequence.forEach(move => animationQueue.push(move));
+            if (!isAnimating && animationQueue.length > 0) performMove(animationQueue.shift());
+            if(callback) {
+                const checkCompletion = setInterval(() => {
+                    if (!isAnimating && animationQueue.length === 0) {
+                        clearInterval(checkCompletion);
+                        callback();
+                    }
+                }, 100);
+            }
+        }
+
+        document.getElementById('scramble').addEventListener('click', () => {
+            const moves = ['U', 'D', 'L', 'R', 'F', 'B'];
+            const modifiers = ['', "'", '2'];
+            let scrambleSequence = [];
+            for (let i = 0; i < 25; i++) scrambleSequence.push(moves[Math.floor(Math.random() * moves.length)] + modifiers[Math.floor(Math.random() * modifiers.length)]);
+            document.getElementById('solution-text').textContent = "Performing random scramble...";
+            executeSequence(scrambleSequence, () => { document.getElementById('solution-text').textContent = "Random scramble complete."; });
+        });
+
+        document.getElementById('solve').addEventListener('click', () => {
+            createCube();
+            document.getElementById('solution-text').textContent = "Cube has been reset to solved state.";
+        });
+        
+        document.querySelectorAll('.btn-move').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const move = e.target.dataset.move;
+                if (!isAnimating) performMove(move);
+            });
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+        createCube();
+        animate();
+    </script>
+</body>
+</html>
